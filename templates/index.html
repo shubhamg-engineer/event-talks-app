@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="An interactive, premium dashboard to browse, search, filter, and tweet the latest BigQuery release notes from Google Cloud Platform.">
+  <title>BigQuery Release Notes Hub - Track Latest Updates</title>
+  
+  <!-- Google Fonts: Inter for text, Outfit for headings, Fira Code for code blocks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Vanilla CSS Link -->
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="glow-container">
+    <div class="glow-circle glow-circle-1"></div>
+    <div class="glow-circle glow-circle-2"></div>
+  </div>
+
+  <header class="app-header">
+    <div class="container header-content">
+      <div class="logo-area">
+        <div class="logo-wrapper">
+          <!-- BigQuery thematic custom SVG logo with glowing particles -->
+          <svg viewBox="0 0 100 100" class="bq-logo" aria-hidden="true">
+            <defs>
+              <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#4285F4" />
+                <stop offset="50%" stop-color="#34A853" />
+                <stop offset="100%" stop-color="#FBBC05" />
+              </linearGradient>
+              <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+            <!-- Database cylinder back -->
+            <path d="M20,30 C20,20 80,20 80,30 L80,70 C80,80 20,80 20,70 Z" fill="none" stroke="url(#logoGrad)" stroke-width="4" stroke-dasharray="2,2"/>
+            <!-- Front Grid / Nodes -->
+            <circle cx="50" cy="30" r="8" fill="#4285F4" filter="url(#glow)" />
+            <circle cx="35" cy="50" r="8" fill="#EA4335" />
+            <circle cx="65" cy="50" r="8" fill="#34A853" />
+            <circle cx="50" cy="70" r="8" fill="#FBBC05" filter="url(#glow)" />
+            <!-- Connection Lines -->
+            <line x1="50" y1="30" x2="35" y2="50" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+            <line x1="50" y1="30" x2="65" y2="50" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+            <line x1="35" y1="50" x2="50" y2="70" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+            <line x1="65" y1="50" x2="50" y2="70" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 id="app-title">BigQuery Release Notes</h1>
+          <p class="subtitle">Stay ahead with the latest features, enhancements, and announcements</p>
+        </div>
+      </div>
+      
+      <div class="actions-area">
+        <div class="last-sync-badge">
+          <span class="dot"></span>
+          <span class="label">Last synced:</span>
+          <span id="last-updated-time">Loading...</span>
+        </div>
+        <button id="btn-refresh" class="btn btn-primary" title="Refresh Release Notes">
+          <i class="fa-solid fa-arrows-rotate refresh-icon" id="refresh-icon-spinner"></i>
+          <span>Sync Feed</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main container">
+    <!-- Controls section: search and filters -->
+    <section class="controls-panel card" aria-label="Filters and Search">
+      <div class="search-box-wrapper">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input type="text" id="search-input" placeholder="Search release notes by keywords, features, functions..." aria-label="Search release notes">
+        <button id="btn-clear-search" class="clear-search-btn" style="display: none;" title="Clear search">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      
+      <div class="filters-wrapper">
+        <span class="filters-title">Filter by Category:</span>
+        <nav class="filter-tags" id="category-filters" aria-label="Category filtration">
+          <button class="filter-tag active" data-category="All" id="filter-all">All Updates</button>
+          <button class="filter-tag" data-category="Feature" id="filter-feature"><span class="badge-dot feature"></span>Feature</button>
+          <button class="filter-tag" data-category="Announcement" id="filter-announcement"><span class="badge-dot announcement"></span>Announcement</button>
+          <button class="filter-tag" data-category="Issue" id="filter-issue"><span class="badge-dot issue"></span>Issue</button>
+          <button class="filter-tag" data-category="Breaking" id="filter-breaking"><span class="badge-dot breaking"></span>Breaking</button>
+          <button class="filter-tag" data-category="Change" id="filter-change"><span class="badge-dot change"></span>Change</button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Stats & Info panel -->
+    <section class="status-summary-bar" aria-label="Search results and statistics">
+      <div id="results-count" class="results-count-text">Showing all updates</div>
+      <div class="view-switches">
+        <!-- Optional toggles for layouts -->
+        <span class="active-filters-summary" id="active-filters-summary"></span>
+      </div>
+    </section>
+
+    <!-- Notes Feed -->
+    <section class="feed-section">
+      <!-- Loading Skeleton Screen -->
+      <div id="loading-skeletons" class="skeletons-grid">
+        <!-- 3 skeleton cards will show during loading -->
+        <div class="skeleton-card card">
+          <div class="skeleton-shimmer"></div>
+          <div class="skeleton-header">
+            <div class="skeleton-item skeleton-badge"></div>
+            <div class="skeleton-item skeleton-date"></div>
+          </div>
+          <div class="skeleton-item skeleton-title"></div>
+          <div class="skeleton-item skeleton-line"></div>
+          <div class="skeleton-item skeleton-line"></div>
+          <div class="skeleton-item skeleton-line-short"></div>
+          <div class="skeleton-footer">
+            <div class="skeleton-item skeleton-button"></div>
+          </div>
+        </div>
+        <div class="skeleton-card card">
+          <div class="skeleton-shimmer"></div>
+          <div class="skeleton-header">
+            <div class="skeleton-item skeleton-badge"></div>
+            <div class="skeleton-item skeleton-date"></div>
+          </div>
+          <div class="skeleton-item skeleton-title"></div>
+          <div class="skeleton-item skeleton-line"></div>
+          <div class="skeleton-item skeleton-line"></div>
+          <div class="skeleton-item skeleton-line-short"></div>
+          <div class="skeleton-footer">
+            <div class="skeleton-item skeleton-button"></div>
+          </div>
+        </div>
+        <div class="skeleton-card card">
+          <div class="skeleton-shimmer"></div>
+          <div class="skeleton-header">
+            <div class="skeleton-item skeleton-badge"></div>
+            <div class="skeleton-item skeleton-date"></div>
+          </div>
+          <div class="skeleton-item skeleton-title"></div>
+          <div class="skeleton-item skeleton-line"></div>
+          <div class="skeleton-item skeleton-line"></div>
+          <div class="skeleton-item skeleton-line-short"></div>
+          <div class="skeleton-footer">
+            <div class="skeleton-item skeleton-button"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actual content grid -->
+      <div id="notes-grid" class="notes-grid" style="display: none;">
+        <!-- Dynamically populated by app.js -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="empty-state card" style="display: none;">
+        <div class="empty-state-icon">
+          <i class="fa-solid fa-ghost"></i>
+        </div>
+        <h3>No Release Notes Found</h3>
+        <p>We couldn't find any updates matching your search query or filter settings. Try relaxing your filters or searching for something else.</p>
+        <button id="btn-reset-filters" class="btn btn-secondary">Reset Filters</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-content">
+      <p>&copy; 2026 BigQuery Release Notes Dashboard. Powered by Flask & Google Cloud.</p>
+      <div class="footer-links">
+        <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener" class="footer-link"><i class="fa-solid fa-rss"></i> Original Feed</a>
+        <a href="https://cloud.google.com/bigquery/docs/release-notes" target="_blank" rel="noopener" class="footer-link"><i class="fa-solid fa-arrow-up-right-from-square"></i> Official Page</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Premium Tweet Modal Composer -->
+  <div id="tweet-modal" class="modal-overlay" style="display: none;" role="dialog" aria-labelledby="modal-title" aria-modal="true">
+    <div class="modal-card card">
+      <div class="modal-header">
+        <h2 id="modal-title"><i class="fa-brands fa-x-twitter"></i> Share Update on X / Twitter</h2>
+        <button id="btn-close-modal" class="close-modal-btn" aria-label="Close modal">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="tweet-preview-meta">
+          <span class="preview-label">POST COMPOSER PREVIEW</span>
+          <span class="char-count" id="tweet-char-count">0 / 280</span>
+        </div>
+        <div class="tweet-editor-wrapper">
+          <textarea id="tweet-textarea" rows="6" placeholder="What would you like to post?" maxlength="280"></textarea>
+        </div>
+        <div class="tweet-tips">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>You can edit the text before sending it. Click "Post" to open X (Twitter) with your drafted post prefilled.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-tweet" class="btn btn-secondary">Cancel</button>
+        <button id="btn-post-tweet" class="btn btn-primary btn-tweet">
+          <i class="fa-brands fa-x-twitter"></i>
+          <span>Post to X</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vanilla JS Script -->
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
